@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Login System with 2FA | IT Security Project Showcase</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Secure Login &amp; Two-Factor Authentication System</h1>
+        <p class="subtitle">Undergraduate IT Security Project &mdash; VB.NET Windows Forms + MySQL + Client-Server Encrypted Backup</p>
+      </div>
+      <span class="badge">Web Interactive Showcase</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="notice-banner">
+      <strong>Note for Reviewer / Lecturer:</strong> The core production application is a <strong>VB.NET Windows Forms (.exe)</strong> desktop client paired with <strong>MySQL 8.0</strong> and a <strong>TCP Client-Server Backup Receiver</strong>. Because Vercel hosts web frontends rather than Windows desktop binaries, this portal provides a live browser-based interactive simulation (powered by the browser's <code>WebCrypto API</code>) plus complete system documentation.
+    </section>
+
+    <section class="grid-5">
+      <div class="pill-card"><span>1</span><strong>User Identification</strong><small>Unique usernames &amp; validation</small></div>
+      <div class="pill-card"><span>2</span><strong>2FA (OTP)</strong><small>Password + 6-digit CSPRNG OTP</small></div>
+      <div class="pill-card"><span>3</span><strong>Authorization</strong><small>Administrator vs Normal User</small></div>
+      <div class="pill-card"><span>4</span><strong>Salt &amp; Pepper</strong><small>PBKDF2-HMAC-SHA256</small></div>
+      <div class="pill-card"><span>5</span><strong>Crypto &amp; Backup</strong><small>AES-256 + Client-Server TCP</small></div>
+    </section>
+
+    <section class="workspace">
+      <!-- Left: Interactive Auth & Dashboard Simulator -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Interactive Security Simulator</h2>
+          <div class="tabs">
+            <button class="tab active" data-tab="login">1. Login</button>
+            <button class="tab" data-tab="register">Register</button>
+            <button class="tab" data-tab="otp">2. OTP 2FA</button>
+            <button class="tab" data-tab="dashboard">3. Dashboard</button>
+          </div>
+        </div>
+
+        <!-- TAB: LOGIN -->
+        <div class="tab-panel active" id="tab-login">
+          <p class="muted">Pre-seeded Admin: <code>admin</code> / <code>Admin@12345</code> (or register a new Normal User).</p>
+          <label>Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter username" value="admin" />
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" value="Admin@12345" />
+          <button class="btn primary" id="btnLogin">Step 1: Verify Password &amp; Send OTP</button>
+          <div class="status" id="loginStatus"></div>
+        </div>
+
+        <!-- TAB: REGISTER -->
+        <div class="tab-panel" id="tab-register">
+          <label>Unique Username</label>
+          <input type="text" id="regUsername" placeholder="e.g. student1" />
+          <label>Full Name</label>
+          <input type="text" id="regFullName" placeholder="e.g. Jane Doe" />
+          <label>Email (Encrypted with AES-GCM)</label>
+          <input type="email" id="regEmail" placeholder="student@university.edu" />
+          <label>Strong Password (8+ chars, Upper, Lower, Digit, Symbol)</label>
+          <input type="password" id="regPassword" placeholder="e.g. Student@123" />
+          <button class="btn success" id="btnRegister">Register (Generate Unique Salt + Pepper Hash)</button>
+          <div class="status" id="regStatus"></div>
+        </div>
+
+        <!-- TAB: OTP -->
+        <div class="tab-panel" id="tab-otp">
+          <div class="otp-box" id="otpBanner">Complete Step 1 login first to receive a 6-digit OTP.</div>
+          <label>Enter 6-Digit One-Time Password</label>
+          <input type="text" id="otpInput" maxlength="6" placeholder="000000" />
+          <div class="btn-row">
+            <button class="btn primary" id="btnVerifyOtp">Verify OTP &amp; Enter Dashboard</button>
+            <button class="btn secondary" id="btnResendOtp">Resend OTP</button>
+          </div>
+          <div class="status" id="otpStatus"></div>
+        </div>
+
+        <!-- TAB: DASHBOARD -->
+        <div class="tab-panel" id="tab-dashboard">
+          <div id="dashLocked" class="muted">Locked: Complete both Step 1 (Password) and Step 2 (2FA OTP) to unlock.</div>
+          <div id="dashContent" class="hidden">
+            <div class="dash-top">
+              <div>
+                <strong id="dashUserTitle"></strong>
+                <div class="muted" id="dashRoleText"></div>
+              </div>
+              <button class="btn danger" id="btnLogout">Logout</button>
+            </div>
+
+            <div id="userNoteSection" class="subcard">
+              <h3>AES-256 Encrypted Personal Note</h3>
+              <textarea id="secretNoteInput" rows="3" placeholder="Write a confidential note..."></textarea>
+              <button class="btn primary" id="btnSaveNote">Encrypt &amp; Save Note</button>
+              <div class="status" id="noteStatus"></div>
+            </div>
+
+            <div id="adminOnlySection" class="subcard hidden">
+              <h3>Administrator Controls (RBAC + Client-Server Backup)</h3>
+              <div class="btn-row">
+                <button class="btn success" id="btnRunBackup">Run Encrypted Backup Now</button>
+                <label class="inline-check"><input type="checkbox" id="chkAutoBackup" /> Auto Backup (15s demo)</label>
+              </div>
+              <div class="status" id="backupStatus"></div>
+              <h4>Manage Users</h4>
+              <div id="adminUserList" class="mini-table"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Database & Cryptography Inspector -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Live Database &amp; Crypto Inspector</h2>
+          <small class="muted">Shows how MySQL stores protected records (zero plaintext secrets)</small>
+        </div>
+        <div class="inspector-section">
+          <h3>Simulated <code>users</code> Table</h3>
+          <div id="dbUsersView" class="code-box"></div>
+        </div>
+        <div class="inspector-section">
+          <h3>Simulated <code>audit_logs</code> &amp; <code>backup_logs</code></h3>
+          <div id="dbLogsView" class="code-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card architecture-card">
+      <h2>Desktop System Architecture (VB.NET + MySQL + TCP Backup Server)</h2>
+      <div class="arch-flow">
+        <div class="arch-node"><strong>1. VB.NET Client</strong><br />WinForms UI (`FrmLogin`, `FrmRegister`, `FrmOtpVerification`, Dashboards)</div>
+        <div class="arch-arrow">&rarr;</div>
+        <div class="arch-node"><strong>2. Security Layer</strong><br />PBKDF2-HMAC-SHA256 + Salt &amp; Pepper + AES-256-CBC + HMAC</div>
+        <div class="arch-arrow">&rarr;</div>
+        <div class="arch-node"><strong>3. MySQL 8.0</strong><br />`secure_login_db` (`users`, `otp_tokens`, `audit_logs`, `backup_logs`)</div>
+        <div class="arch-arrow">&rarr;</div>
+        <div class="arch-node"><strong>4. TCP Backup Server</strong><br />Port 9090 receives `.encbak` files into NTFS-protected folder</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Undergraduate IT Security Project &mdash; Two-Factor Authentication, Salt &amp; Pepper, Cryptography &amp; Client-Server Backup
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
